@@ -4,7 +4,8 @@ Implementados GET /capture e GET /health na ESP32-CAM, cliente HTTP e comando de
 aquisição no computador. Após a confirmação da câmera, o usuário autorizou vídeo
 contínuo e ensaio de ocupação: há painel HTML/JS, API FastAPI, vídeo MJPEG e detector
 OpenCV no computador. Rotas atuais estão em [teste-ocupacao.md](teste-ocupacao.md).
-Os contratos /api/v1 e controle físico de LEDs abaixo continuam propostas.
+O controle opcional de LEDs usa um ESP8266 separado, conforme
+[leds-esp8266.md](leds-esp8266.md). Os contratos /api/v1 abaixo continuam propostas.
 
 ## Componentes e fluxo
 
@@ -13,12 +14,17 @@ sequenceDiagram
     participant UI as Navegador
     participant PC as Computador / FastAPI + OpenCV
     participant CAM as ESP32-CAM
+    participant LED as NodeMCU / ESP8266
     PC->>CAM: GET /capture (Wi-Fi / HTTP)
     CAM-->>PC: JPEG
     Note over PC: Referência + ROI + filtros + confirmação temporal
     UI->>PC: GET /api/status e /api/video
     PC-->>UI: Vagas, estados, mapa e contadores
-    Note over PC: LEDs simulados em memória, sem comandos físicos
+    Note over PC: Simulação por padrão
+    opt LED_MODE=hardware
+        PC->>LED: POST /leds (estados + heartbeat)
+        LED-->>PC: Confirmação de aplicação
+    end
 ```
 
 O computador inicia ambas as comunicações com o dispositivo. Usaremos capturas
@@ -38,7 +44,7 @@ Não é necessário Node.js, banco de dados, MQTT ou WebSocket no escopo inicial
 | --- | --- | --- |
 | ESP32-CAM | `GET /capture` | JPEG completo com Content-Type image/jpeg, sem cache |
 | ESP32-CAM | `GET /health` | Diagnóstico camera_ready; 503 se inicialização falhou |
-| ESP32-CAM | `POST /leds` | Receber todos os estados/índices dos LEDs em JSON |
+| ESP8266 | `POST /leds` | Implementado: receber estados/índices dos LEDs em JSON |
 | Backend | `GET /api/v1/parking` | Cadastro, mapa, estados e contadores |
 | Backend | `PUT /api/v1/spots/{id}/state` | Teste manual, apenas em modo manual |
 | Backend | `GET /api/v1/camera/snapshot` | Última imagem para o editor |
@@ -89,7 +95,8 @@ amarelo se não receber heartbeat no prazo.
 LED_MODE=simulation usará um transporte local de registro no backend e não fará
 requisições ao endpoint de LEDs. Captura real poderá ser usada com LEDs simulados.
 O modo de simulação do painel registra estados e cores em memória; não acessa
-/leds. O transporte físico permanece sem implementação.
+/leds. Em hardware, uma thread independente entrega comandos e registra
+confirmações/erros em led_transport; falhas da fita não bloqueiam o vídeo.
 
 ## Detecção futura sem IA
 

@@ -1,5 +1,15 @@
 # Etapas e validação
 
+## Documentação e publicação de 27/11/2026
+
+O usuário solicitou atualizar o repositório público com o código dos LEDs e da
+tela de monitor, reescrever o README e incluir um esquemático. Confirmou que
+a fita recebe 5V e GND da USB-TTL, DIN do D2 do NodeMCU e que a ESP32-CAM usa
+seu próprio USB. Os três dispositivos USB recebem energia do computador.
+O esquema em docs/esquematico.svg documenta essa montagem e o fluxo HTTP;
+não representa medição de corrente ou validação elétrica. Credenciais, referências,
+capturas e builds permanecem locais e ignorados pelo Git.
+
 ## Etapa 1 — Estrutura inicial
 
 Entrega: diretórios, metadados de dependências, PlatformIO, exemplos sem segredos,
@@ -70,11 +80,32 @@ Essa confirmação não inclui medição de precisão ou os ensaios de reconexã
 
 ## Etapa 3 — Frontend (painel de teste implementado)
 
+Em 27/11/2026 foi acrescentada a tela /monitor, solicitada para exibição em outro
+monitor: mapa esquemático por map_rect, contadores grandes, estados textuais e
+cores, atualização contínua e botão de tela cheia. O cadastro continua em arquivo,
+independente das ROIs da câmera. Perda de fonte ou API invalida a indicação de
+disponibilidade. Verificações: 73 testes automatizados e ensaio de navegador com
+dados sintéticos, incluindo mudanças de estado, queda/reconexão, 1920x1080,
+1366x768, celular e tela cheia. Não foi medido desempenho físico do detector.
+
 Implementados vídeo, regiões coloridas, lista de vagas, contadores e calibração.
 Desenho real da maquete, editor de posições do mapa e estados manuais permanecem
 pendentes; não foram necessários ao ensaio solicitado.
 
 ## Etapa 4 — Integração (API local e simulação implementadas)
+
+Em 26/11/2026, o usuário autorizou controle físico por NodeMCU 1.0/ESP8266,
+confirmou D2/GPIO4 e pediu LEDs físicos 1,3,...19 para as dez vagas. Implementados
+sketch separado, transporte HTTP assíncrono, heartbeat e status de comunicação.
+O modo padrão permanece simulação. Upload e ensaio de cores/watchdog na fita
+dependem do usuário e não foram realizados pelo agente. Ver
+[leds-esp8266.md](leds-esp8266.md). O parágrafo seguinte registra o estado anterior.
+
+Validação no computador: 73 testes passaram; o sketch do NodeMCU compilou para
+esp8266:esp8266:nodemcuv2 com core 3.1.2, NeoPixel 1.15.5 e ArduinoJson 7.4.2.
+Nenhum upload foi feito pelo agente. A preparação local usa WS2812B/GRB como
+previsto no projeto; o usuário confirmou o NodeMCU e D2, mas não informou o
+modelo exato da fita nem sua quantidade total de pixels.
 
 Frontend, API, aquisição e detector compartilham estado no computador. LEDs
 simulados ficam em memória; o transporte e os testes físicos de LEDs não foram

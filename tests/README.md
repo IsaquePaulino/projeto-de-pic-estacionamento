@@ -1,5 +1,21 @@
 # Plano de testes
 
+tests/display_smoke.py verifica a tela /monitor com respostas sintéticas de API:
+contadores, mapa, atualizações, queda e reconexão, estados desconhecidos sem fonte,
+layout de monitor/celular e botão de tela cheia. Executar com o extra ui instalado:
+
+```powershell
+.\.venv\Scripts\python.exe tests/display_smoke.py
+```
+
+O ensaio não muda a configuração real nem envia comandos aos LEDs. Capturas com
+dados sintéticos ficam em data/qa/monitor-*-sintetico.png, ignoradas pelo Git.
+
+test_leds.py cobre simulação sem rede, envio por índices, confirmação de comandos,
+falhas/reconexão, expiração, estados desconhecidos e independência da captura.
+O ensaio de navegador cobre também a indicação de perda/reconexão do controlador.
+Usa transporte HTTP simulado; não comprova ligação ou cor dos LEDs reais.
+
 Existem testes automatizados de aquisição, configuração e teste de ocupação:
 
 - test_camera.py: JPEG válido, pixels/dimensões, timeout, recuperação, HTTP de erro,

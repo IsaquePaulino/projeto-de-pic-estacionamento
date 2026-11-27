@@ -3,6 +3,7 @@
 ## Escopo e sequência
 
 - Escopo atual: vídeo contínuo e teste local de ocupação com OpenCV, autorizado pelo usuário após confirmar a câmera.
+- Controle de fita pelo NodeMCU 1.0/ESP8266 autorizado pelo usuário em 26/11/2026, com dados no D2/GPIO4 e LEDs físicos 1,3,...19 para as dez vagas.
 - Etapa 2 autorizada pelo usuário após confirmar a compilação da estrutura inicial.
 - Arduino IDE é o fluxo principal de firmware, por escolha do usuário.
 - Sketch principal: firmware/EstacionamentoCam/EstacionamentoCam.ino.
@@ -15,7 +16,7 @@
 
 ## Arquitetura obrigatória
 
-- ESP32-CAM: captura/transmissão e LEDs. Processamento de imagem no computador.
+- ESP32-CAM: captura/transmissão. NodeMCU/ESP8266: fita de LEDs. Processamento de imagem no computador.
 - Não usar IA, modelos treinados, serviços pagos ou nuvem para detecção.
 - Usar OpenCV tradicional, FastAPI, HTML/CSS/JavaScript e HTTP na rede local.
 - Manter coordenadas da câmera independentes das coordenadas visuais do mapa.

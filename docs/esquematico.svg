@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000" role="img" aria-labelledby="title description">
+  <title id="title">Esquemático do Projeto de PIC Estacionamento</title>
+  <desc id="description">O computador alimenta a ESP32-CAM, o NodeMCU e a USB-TTL por USB. A USB-TTL fornece 5V e GND à fita RGB endereçável. O NodeMCU controla DIN pelo D2, GPIO4. A comunicação com as placas é por Wi-Fi e HTTP.</desc>
+  <defs>
+    <marker id="usb-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1L9 5L1 9Z" fill="#c46a16"/></marker>
+    <marker id="data-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1L9 5L1 9Z" fill="#0c8878"/></marker>
+    <marker id="power-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1L9 5L1 9Z" fill="#b73b44"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#203347} .heading{font-size:36px;font-weight:700}.subheading{font-size:20px;fill:#546879}.box{fill:#f5f8fb;stroke:#b9cad8;stroke-width:2}.device{font-size:25px;font-weight:700}.label{font-size:19px}.small{font-size:17px;fill:#546879}.usb{fill:none;stroke:#c46a16;stroke-width:4;marker-end:url(#usb-arrow);stroke-linejoin:round}.wifi{fill:none;stroke:#3179b0;stroke-width:3;stroke-dasharray:9 7;stroke-linejoin:round}.data{fill:none;stroke:#0c8878;stroke-width:4;marker-end:url(#data-arrow)}.power{fill:none;stroke:#b73b44;stroke-width:4;marker-end:url(#power-arrow);stroke-linejoin:round}.ground{fill:none;stroke:#495963;stroke-width:4;stroke-linejoin:round}.wire-label{font-size:19px;font-weight:600}.pin{fill:#fff;stroke-width:3}
+    </style>
+  </defs>
+  <rect width="1440" height="1000" fill="#ffffff"/>
+  <text x="50" y="57" class="heading">Projeto de PIC Estacionamento</text>
+  <text x="50" y="89" class="subheading">Dois ESPs e uma USB-TTL · alimentação pelo computador · comunicação local</text>
+
+  <path d="M175 270V120H1150V157" class="wifi"/>
+  <text x="510" y="113" class="small">Wi-Fi 2,4 GHz / HTTP · mesma rede local</text>
+  <rect x="985" y="157" width="365" height="120" rx="16" fill="#edf6fd" stroke="#b0cee4" stroke-width="2"/>
+  <text x="1010" y="197" class="device">Rede Wi-Fi</text>
+  <text x="1010" y="229" class="label">JPEG da câmera → computador</text>
+  <text x="1010" y="257" class="small">Computador → estados → ESP8266</text>
+
+  <rect x="50" y="270" width="260" height="350" rx="18" class="box"/>
+  <text x="75" y="315" class="device">Computador</text>
+  <text x="75" y="352" class="label">Python + OpenCV</text>
+  <text x="75" y="382" class="label">FastAPI + navegador</text>
+  <line x1="75" y1="407" x2="285" y2="407" stroke="#cbd6df"/>
+  <text x="75" y="440" class="small">Detecta ocupação</text>
+  <text x="75" y="470" class="small">Exibe as 10 vagas</text>
+  <text x="75" y="500" class="small">Envia as cores</text>
+  <text x="75" y="554" class="label">Portas USB</text>
+  <text x="75" y="583" class="small">Cabos independentes</text>
+
+  <path d="M310 325H365V220H470" class="usb"/>
+  <text x="329" y="204" class="small">USB</text>
+  <rect x="470" y="158" width="320" height="136" rx="16" class="box"/>
+  <text x="495" y="199" class="device">ESP32-CAM</text>
+  <text x="495" y="233" class="label">USB próprio / base USB</text>
+  <text x="495" y="266" class="small">Captura JPEG · GET /capture</text>
+  <path d="M790 220H985" class="wifi"/>
+  <text x="815" y="207" class="small">Imagens</text>
+
+  <path d="M310 440H470" class="usb"/>
+  <text x="328" y="426" class="small">USB</text>
+  <rect x="470" y="370" width="320" height="170" rx="16" class="box"/>
+  <text x="495" y="412" class="device">NodeMCU 1.0</text>
+  <text x="495" y="446" class="label">ESP8266 · controla a fita</text>
+  <text x="495" y="480" class="small">D2 = GPIO4</text>
+  <text x="495" y="513" class="small">Recebe estados · POST /leds</text>
+  <path d="M790 400H880V263H985" class="wifi"/>
+  <text x="802" y="381" class="small">Estados</text>
+
+  <path d="M310 565H375V725H470" class="usb"/>
+  <text x="390" y="710" class="small">USB</text>
+  <rect x="470" y="655" width="320" height="150" rx="16" class="box"/>
+  <text x="495" y="696" class="device">Adaptador USB-TTL</text>
+  <text x="495" y="732" class="label">5V da USB → fita</text>
+  <text x="495" y="765" class="small">TX e RX não controlam os LEDs</text>
+
+  <rect x="1040" y="444" width="335" height="320" rx="16" fill="#f2faf6" stroke="#a9cbbb" stroke-width="2"/>
+  <text x="1065" y="485" class="device">Fita RGB endereçável</text>
+  <text x="1070" y="528" class="label">DIN · entrada de dados</text>
+  <text x="1070" y="626" class="label">5V · alimentação</text>
+  <text x="1070" y="700" class="label">GND · referência comum</text>
+  <circle cx="1040" cy="520" r="6" class="pin" stroke="#0c8878"/>
+  <circle cx="1040" cy="620" r="6" class="pin" stroke="#b73b44"/>
+  <circle cx="1040" cy="695" r="6" class="pin" stroke="#495963"/>
+  <path d="M790 485H925V520H1031" class="data"/>
+  <text x="811" y="470" class="wire-label" style="fill:#0c8878">D2 → DIN</text>
+  <path d="M790 703H965V620H1031" class="power"/>
+  <text x="810" y="687" class="wire-label" style="fill:#b73b44">5V</text>
+  <path d="M790 768H1003V695H1034" class="ground"/>
+  <text x="810" y="795" class="wire-label">GND</text>
+
+  <rect x="50" y="843" width="1325" height="112" rx="12" fill="#f7f9fb" stroke="#d8e0e6"/>
+  <line x1="75" y1="874" x2="115" y2="874" stroke="#c46a16" stroke-width="4"/>
+  <text x="128" y="880" class="small">USB: alimentação e programação</text>
+  <line x1="470" y1="874" x2="510" y2="874" stroke="#3179b0" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="523" y="880" class="small">Wi-Fi / HTTP</text>
+  <line x1="785" y1="874" x2="825" y2="874" stroke="#0c8878" stroke-width="4"/>
+  <text x="838" y="880" class="small">Dados da fita: D2/GPIO4</text>
+  <text x="75" y="913" class="small">GND do NodeMCU, da USB-TTL e da fita deve compartilhar a mesma referência elétrica.</text>
+  <text x="75" y="940" class="small">Montagem relatada: verificar corrente disponível na USB-TTL/USB e proteções da fita. Veja docs/esquematico.md.</text>
+  <text x="50" y="984" class="small">V01 → LED 1 · V02 → LED 3 · … · V10 → LED 19. Pixels intermediários apagados após receber os estados.</text>
+</svg>

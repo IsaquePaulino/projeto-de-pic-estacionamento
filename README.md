@@ -1,118 +1,186 @@
 # Projeto de PIC Estacionamento
 
-Sistema local para uma maquete com 10 vagas iniciais, expansível por configuração.
-A ESP32-CAM AI-Thinker com OV2640 captura imagens. O computador executa o painel
-e processa as imagens com Python e OpenCV tradicional, sem IA. LEDs físicos
-ainda não são controlados; o estado deles fica somente em simulação.
+Monitoramento de vagas de uma maquete com **ESP32-CAM, NodeMCU ESP8266 e fita RGB
+endereçável**. O computador recebe as imagens, identifica ocupação com OpenCV
+tradicional e mostra as vagas em um painel que pode ficar em tela cheia.
 
-## Primeira instalação em outro computador (Windows)
+O projeto começa com 10 vagas e permite ampliar o cadastro por configuração.
+Toda a operação acontece na rede local, sem IA, modelos treinados ou serviços
+pagos. O computador precisa continuar ligado e executando o programa.
 
-Este roteiro prepara a placa pela **Arduino IDE** e o painel pelo **Python**.
-O frontend é servido pelo próprio backend: não precisa de Node.js, npm,
-PlatformIO ou Live Server. A Arduino IDE grava o programa na placa; o computador
-precisa continuar executando o servidor para mostrar vídeo e analisar as vagas.
+## Como o projeto funciona
 
-### 1. O que instalar e o que receber
+1. A **ESP32-CAM** captura imagens JPEG e as disponibiliza por HTTP.
+2. O **computador** compara cada região de vaga com uma referência vazia,
+   filtra ruído e confirma mudanças de estado.
+3. O **ESP8266** recebe os estados do computador por Wi-Fi e controla a fita.
+4. O **monitor** mostra vagas livres, ocupadas e desconhecidas em tempo real.
 
+| Estado | Cor na fita e no painel | Significado |
+| --- | --- | --- |
+| `free` | Verde | Vaga confirmada como livre |
+| `occupied` | Vermelho | Vaga confirmada como ocupada |
+| `unknown` | Amarelo | Leitura indisponível ou ainda sem confirmação |
+
+O sistema identifica **ocupação**, sem classificar o objeto como carro. Uma mão
+ou outro objeto na região também pode mudar a leitura. Falta de imagem ou
+referência nunca é interpretada como vaga livre.
+
+## Esquemático e montagem
+
+![Esquemático do Projeto de PIC Estacionamento](docs/esquematico.svg)
+
+[Abrir o esquemático completo e a tabela de ligações](docs/esquematico.md).
+
+Na montagem informada, todos os dispositivos são alimentados pelo computador:
+
+| Componente | Conexão USB e função |
+| --- | --- |
+| ESP32-CAM | Usa seu próprio USB/base USB; captura as imagens |
+| NodeMCU 1.0 / ESP8266 | Usa outro cabo USB; controla a fita pelo **D2/GPIO4** |
+| USB-TTL | Usa outra USB; fornece **5V e GND à fita** |
+| Fita RGB endereçável | Recebe alimentação da USB-TTL e dados DIN do ESP8266 |
+
+A **USB-TTL não controla as cores**: o fio DIN vem do D2 do NodeMCU. TX e RX da
+USB-TTL não são usados para controlar a fita. NodeMCU, USB-TTL e fita precisam
+compartilhar GND. Não há fio de dados entre os dois ESPs; as mensagens do projeto
+trafegam por Wi-Fi/HTTP.
+
+A ligação de alimentação relatada não é um dimensionamento de corrente da USB-TTL
+ou da porta USB. Confira os limites do adaptador e da fita antes de ampliar a
+montagem. Não use 3V3 ou TX/RX para alimentar a fita. Detalhes e referências em
+[hardware](docs/hardware.md) e [esquemático](docs/esquematico.md).
+
+## Vagas e LEDs
+
+Usamos um pixel por vaga e deixamos um pixel apagado entre as vagas:
+
+| Vaga | LED físico | Índice no arquivo |
+| --- | --- | --- |
+| V01 | 1 | 0 |
+| V02 | 3 | 2 |
+| V03 | 5 | 4 |
+| V04 | 7 | 6 |
+| V05 | 9 | 8 |
+| V06 | 11 | 10 |
+| V07 | 13 | 12 |
+| V08 | 15 | 14 |
+| V09 | 17 | 16 |
+| V10 | 19 | 18 |
+
+A associação fica em `config/parking.json`; índices começam em zero.
+Depois de receber o cadastro, o firmware apaga os pixels não associados.
+São necessários pelo menos 19 pixels. Ajuste `LED_COUNT` à quantidade real
+da fita; a configuração inicial do sketch usa 20.
+
+## Instalação em outro computador
+
+### 1. Requisitos
+
+- Windows com PowerShell e **Python 3.12**.
 - Arduino IDE 2.x.
-- Python **3.12**, com o Python Launcher (`py`) disponível no Windows.
-- Navegador atualizado e internet para baixar as dependências na instalação.
-- ESP32-CAM AI Thinker com câmera OV2640, cabo USB de dados e base/programador
-  compatível, como ESP32-CAM-MB.
-- A pasta completa do projeto, incluindo `firmware`, `backend`, `frontend`,
-  `config`, `.env.example` e `iniciar-monitor.bat`.
+- ESP32-CAM AI Thinker com OV2640 e sua interface/base USB.
+- NodeMCU 1.0 (ESP-12E Module).
+- Fita RGB endereçável compatível com **WS2812B, GRB/800 kHz**.
+- USB-TTL e cabos USB de dados para a montagem descrita.
+- Rede Wi-Fi **2,4 GHz**, acessível pelas duas placas e pelo computador.
+- Internet para baixar os pacotes na preparação inicial.
 
-Se recebeu um ZIP, extraia antes de começar. Nos comandos abaixo usamos
-`C:\Projetos\picagrande` como exemplo: substitua pelo local onde você extraiu.
-Não copie a `.venv` de outro computador: ela será criada no passo 5.
+O modelo exato da fita não foi informado; o firmware está configurado para o
+protocolo acima. Fitas RGB analógicas não são compatíveis com esse sketch.
 
-### 2. Instalar a placa na Arduino IDE
+Baixe o ZIP do repositório e extraia ou use:
 
-1. Abra **Arquivo > Preferências** e acrescente esta URL em **URLs adicionais
-   para Gerenciadores de Placas**:
+```powershell
+git clone https://github.com/IsaquePaulino/projeto-de-pic-estacionamento.git
+Set-Location .\projeto-de-pic-estacionamento
+```
 
-   ```text
-   https://espressif.github.io/arduino-esp32/package_esp32_index.json
-   ```
+Todos os comandos seguintes partem da **raiz**, onde está este README.
 
-2. Abra o **Gerenciador de Placas**, procure **esp32 by Espressif Systems** e
-   instale a versão **2.0.17**, base usada por este projeto.
-3. Em **Arquivo > Abrir**, abra:
+### 2. Instalar os pacotes da Arduino IDE
 
-   ```text
-   firmware/EstacionamentoCam/EstacionamentoCam.ino
-   ```
+Em **Arquivo > Preferências > URLs adicionais para Gerenciadores de Placas**,
+adicione as duas URLs, preservando outras que já estiverem cadastradas:
 
-Mantenha todos os `.cpp` e `.h` na mesma pasta do `.ino`. Não copie apenas o
-conteúdo do `.ino` para um sketch vazio. Wi-Fi, câmera e servidor HTTP já vêm
-com o pacote ESP32; não é preciso instalar bibliotecas adicionais para o sketch.
+```text
+https://espressif.github.io/arduino-esp32/package_esp32_index.json
+https://arduino.esp8266.com/stable/package_esp8266com_index.json
+```
 
-### 3. Configurar o Wi-Fi da ESP32
+Instale pelo Gerenciador de Placas:
 
-Na pasta `firmware/EstacionamentoCam`, faça uma cópia de `config.example.h`
-com o nome **`config.local.h`**. Edite somente o arquivo local:
+| Pacote | Versão usada | Placa a selecionar |
+| --- | --- | --- |
+| esp32 by Espressif Systems | 2.0.17 | AI Thinker ESP32-CAM |
+| esp8266 by ESP8266 Community | 3.1.2 | NodeMCU 1.0 (ESP-12E Module) |
+
+Pelo Gerenciador de Bibliotecas, instale **Adafruit NeoPixel 1.15.5** e
+**ArduinoJson 7.4.2**, usadas pelo sketch dos LEDs. A câmera não precisa
+dessas bibliotecas. Se as placas não aparecerem, reabra a IDE após a instalação.
+
+### 3. Configurar o Wi-Fi de cada placa
+
+Crie um `config.local.h` **em cada pasta de sketch**, copiando o respectivo
+`config.example.h`. O nome não pode terminar em `.txt`.
+
+- `firmware/EstacionamentoCam/config.local.h`
+- `firmware/EstacionamentoLeds/config.local.h`
+
+Em ambos os arquivos locais, preencha a rede:
 
 ```cpp
 #define WIFI_SSID "NOME_DA_SUA_REDE"
 #define WIFI_PASSWORD "SUA_SENHA"
 ```
 
-O nome é o SSID da rede, respeitando maiúsculas e minúsculas. A ESP32-CAM
-precisa de Wi-Fi **2,4 GHz**, e o computador precisa alcançar a placa pela rede.
-Evite redes de visitantes com isolamento entre dispositivos. O computador pode
-usar 5 GHz se o roteador permitir comunicação com a rede de 2,4 GHz.
+Use 2,4 GHz e uma rede que permita comunicação entre dispositivos. O computador
+pode usar 5 GHz se o roteador permitir acesso aos dispositivos de 2,4 GHz.
+As senhas devem ficar somente nos arquivos locais, ignorados pelo Git.
 
-Se o arquivo local já veio na cópia recebida, confira e troque as credenciais
-para as da sua rede. Não altere o exemplo nem compartilhe o arquivo com a senha.
-No Windows, confirme que o nome não ficou `config.local.h.txt`.
+No arquivo local **dos LEDs**, após conferir o hardware, configure:
 
-### 4. Compilar, fazer upload e descobrir o IP
-
-Conecte a placa ao computador e configure na Arduino IDE:
-
-| Opção | Valor |
-| --- | --- |
-| Placa | **AI Thinker ESP32-CAM** |
-| Porta | COM correspondente à sua base/adaptador USB |
-| CPU Frequency | 240MHz (WiFi/BT) |
-| Flash Mode | DIO |
-| Flash Frequency | 40MHz |
-| Partition Scheme | Huge APP (3MB No OTA/1MB SPIFFS) |
-| Monitor Serial | 115200 baud |
-
-A porta varia conforme o computador; não precisa ser COM8. Algumas opções já
-vêm definidas pela placa selecionada.
-
-1. Clique em **Verificar (✓)** e aguarde a compilação.
-2. Feche outros monitores seriais que usem a mesma porta.
-3. Clique em **Carregar (→)** e aguarde a conclusão do upload.
-4. Abra **Ferramentas > Monitor Serial**, selecione **115200** e pressione
-   **RST/RESET** na placa, se necessário.
-5. Procure a mensagem de conexão Wi-Fi e anote o endereço de captura.
-
-Exemplo ilustrativo, para substituir pelo IP mostrado na sua placa:
-
-```text
-http://192.168.1.50:80/capture
+```cpp
+#define LED_SIMULATION 0
+#define LED_DATA_GPIO 4  // D2 do NodeMCU
+#define LED_COUNT 20     // Substitua pela quantidade real da fita
+#define LED_BRIGHTNESS 32
+#define LED_COMMAND_TIMEOUT_MS 5000
 ```
 
-Abra esse endereço no navegador do computador. Deve aparecer uma **foto**.
-O vídeo contínuo e os botões de delimitação ficam no painel do próximo passo.
+O exemplo público permanece em simulação, com GPIO=-1. Para testar sem fita,
+mantenha `LED_SIMULATION=1` e o backend em `LED_MODE=simulation`.
 
-Se o upload ficar em `Connecting...` ou apresentar `No serial data received`,
-confira porta, cabo e modo de gravação da sua base. Em programadores sem boot
-automático, GPIO0 ligado a GND durante o reset seleciona gravação; depois do
-upload, solte essa ligação e reinicie para executar. A sequência dos botões
-depende do programador. Veja [o guia da câmera](docs/camera.md) antes de alterar
-ligações ou alimentação.
+### 4. Gravar os dois sketches, um por vez
 
-### 5. Preparar o painel no computador
+| Dispositivo | Arquivo a abrir na Arduino IDE | Configuração |
+| --- | --- | --- |
+| ESP32-CAM | `firmware/EstacionamentoCam/EstacionamentoCam.ino` | AI Thinker ESP32-CAM; DIO; 40 MHz; Huge APP |
+| ESP8266 | `firmware/EstacionamentoLeds/EstacionamentoLeds.ino` | NodeMCU 1.0 (ESP-12E Module) |
 
-Abra o **PowerShell na raiz do projeto**, onde estão `backend`, `frontend` e
-`iniciar-monitor.bat`. Execute:
+Mantenha os arquivos `.cpp` e `.h` nas respectivas pastas. Não copie apenas o
+conteúdo do `.ino` para um sketch vazio.
+
+Selecione a porta COM da placa correta, clique em **Verificar (✓)** e depois em
+**Carregar (→)**. Para identificar a porta, desconecte só a placa desejada e
+confira qual porta desaparece; reconecte e selecione a que reaparecer.
+Não use a seleção de placa da câmera para gravar o ESP8266.
+
+Feche o Monitor Serial durante o upload. Depois, abra em **115200 baud**.
+Pressione RST se necessário e anote os endereços informados:
+
+- Câmera: `Captura: http://IP_DA_CAMERA:80/capture`.
+- NodeMCU: `Controlador: http://IP_DOS_LEDS`.
+
+A sequência de gravação da câmera depende da base/programador; detalhes em
+[Arduino IDE](docs/arduino-ide.md) e [teste da câmera](docs/camera.md).
+O guia do NodeMCU está em [LEDs no ESP8266](docs/leds-esp8266.md).
+
+### 5. Preparar Python e o arquivo .env
+
+No PowerShell, na raiz:
 
 ```powershell
-Set-Location 'C:\Projetos\picagrande'
 py -3.12 --version
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
@@ -122,174 +190,142 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
-No Bloco de Notas, substitua **ESP32_BASE_URL** pelo IP anotado no passo 4.
-Salve e feche. Exemplo:
+No `.env`, use os IPs atuais das duas placas. Exemplo ilustrativo para hardware:
 
 ```dotenv
 ESP32_BASE_URL=http://192.168.1.50
+LED_MODE=hardware
+LED_BASE_URL=http://192.168.1.60
 ```
 
-Use somente a origem: **sem `/capture` no final**. Esse IP é um exemplo;
-não use o endereço antigo de outro computador ou de outra rede.
-Se o IP da câmera mudar, atualize `.env` e reinicie o servidor.
+Use somente host e porta: **sem `/capture` ou `/leds` no final**.
+Não use os IPs de outro computador ou os exemplos sem substituir pelos reais.
+Se o roteador mudar os IPs, atualize `.env` e reinicie o servidor.
+O modo padrão do projeto é `LED_MODE=simulation`.
 
-Não é necessário ativar a `.venv` nem alterar a política de execução do
-PowerShell. Não instale `opencv-python` junto de `opencv-python-headless`;
-a instalação acima já inclui a variante usada pelo projeto.
+A instalação já inclui `opencv-python-headless`. Não instale também
+`opencv-python` no mesmo ambiente. Não precisa ativar a `.venv`, alterar a
+política de execução do PowerShell, instalar Node.js ou usar npm.
 
-### 6. Iniciar o frontend e o backend
-
-Na raiz, dê dois cliques em **`iniciar-monitor.bat`** ou execute no PowerShell:
+### 6. Rodar o painel
 
 ```powershell
 .\iniciar-monitor.bat
 ```
 
-Mantenha a janela aberta e acesse **http://127.0.0.1:8000** no navegador.
-Esse é o painel com vídeo e seleção de vagas. Não abra `frontend/index.html`
-diretamente nem use `/capture` da placa para procurar os botões.
+| Tela | Endereço no computador |
+| --- | --- |
+| Calibração, câmera e ajustes | **http://127.0.0.1:8000/** |
+| Exibição das vagas no monitor | **http://127.0.0.1:8000/monitor** |
 
-Como alternativa ao `.bat`, o comando equivalente é:
+O mesmo processo serve frontend e backend. Não abra `frontend/index.html` pelo
+Explorador nem use Live Server. A foto individual continua no `/capture` da placa;
+o vídeo contínuo fica no painel do computador.
 
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn parking_monitor.app:app --host 127.0.0.1 --port 8000
-```
+Arraste a tela de vagas para o monitor desejado e pressione **F11**, ou use
+o botão de tela cheia. Mantenha o servidor e o navegador abertos.
+Para encerrar, pressione **Ctrl+C** no terminal. Execute só uma instância.
 
-Execute apenas uma instância do servidor. Para encerrar, pressione **Ctrl+C**
-na janela do servidor. Nos próximos usos, ligue a câmera, confira o IP e execute
-o `.bat` novamente; a instalação das dependências é feita só na preparação.
-Não precisa regravar a placa a cada vez que abrir o painel.
+### 7. Calibrar e testar
 
-### 7. Delimitar a vaga e testar a ocupação
+1. Fixe a câmera e escolha uma vaga no painel de configuração.
+2. Clique em **Selecionar região na imagem**, marque os quatro cantos distintos
+   e clique em **Salvar região**.
+3. Repita nas vagas desejadas. Se recebeu configurações de outra maquete,
+   refaça as regiões antes de iniciar.
+4. Retire os carros das regiões calibradas, marque a confirmação e clique em
+   **Capturar referência vazia**.
+5. Clique em **Iniciar análise**. Coloque e retire os carros para conferir
+   a tela e os pixels associados.
 
-1. Fixe a câmera apontando para a maquete, sem movimentá-la durante o teste.
-2. No painel, aguarde **Câmera conectada** e escolha uma vaga, por exemplo **V01**.
-3. Clique em **Selecionar região na imagem**. A imagem ficará congelada.
-4. Clique em **quatro cantos distintos** da vaga e depois em **Salvar região**.
-   O painel organiza o contorno automaticamente. Use **Remover último ponto**
-   se precisar corrigir.
-5. Repita nas outras vagas desejadas. Você pode começar com uma só.
-6. Retire os carros de todas as regiões calibradas, marque a confirmação de que
-   estão vazias e clique em **Capturar referência vazia**.
-7. Clique em **Iniciar análise**. Coloque e retire um carro para observar
-   **Livre**, **Ocupada** e os contadores.
+Vagas sem região ficam desconhecidas. Alterar a calibração, mudar a câmera
+ou o endereço usado na referência pode exigir nova referência.
+Não capture a referência com carros estacionados.
+Roteiro completo em [teste de ocupação](docs/teste-ocupacao.md).
 
-As vagas sem região continuam **Desconhecidas**. Se a cópia do projeto já tiver
-regiões de outra maquete, refaça as seleções antes de criar a referência e iniciar
-a análise. Uma referência vazia não deve conter carros nas vagas.
-Ao mover a câmera ou mudar o enquadramento, refaça a calibração e a referência.
+## Falhas e estado desconhecido
 
-O teste mede diferenças na região: outros objetos também podem causar ocupação.
-Não há reconhecimento de placa/modelo de veículo. Veja o
-[roteiro completo de ocupação](docs/teste-ocupacao.md) para ajustar a sensibilidade.
+O backend envia os estados nas mudanças e como heartbeat. O envio dos LEDs tem
+uma thread própria, para que falhas no controlador não bloqueiem o vídeo.
 
-### Problemas comuns
+O NodeMCU usa um watchdog de **5 segundos**: sem comandos válidos, os pixels
+associados ficam amarelos. Ao ligar, antes de conhecer as associações, todos os
+pixels configurados começam amarelos. Depois do primeiro pacote, os pixels
+intermediários ficam apagados. O painel diferencia conexão da câmera e dos LEDs.
+
+Sem imagem recente, referência válida ou análise ativa, o sistema não indica
+vaga livre. A tela de monitor também descarta a indicação de disponibilidade
+ao perder a conexão. Confirmação HTTP do NodeMCU não comprova a luz física da fita.
+
+## Problemas comuns
 
 | Sintoma | O que conferir |
 | --- | --- |
-| `py` não reconhecido ou Python 3.12 ausente | Instale Python 3.12 com o launcher e reabra o PowerShell. |
-| `.venv` não encontrada ao abrir o `.bat` | Execute o passo 5 a partir da raiz do projeto. |
-| `No module named parking_monitor` ou `uvicorn` | Refaça a instalação com `.venv\Scripts\python.exe -m pip install -e ./backend`. |
-| Porta COM ausente ou acesso negado | Confira cabo de dados, driver da base e feche outros monitores seriais. |
-| Sem mensagens após o upload | Monitor em 115200, reset e placa fora do modo de gravação. |
-| `/capture` não abre | Confira IP atual, alimentação, Wi-Fi e comunicação entre os dispositivos. |
-| Painel abre, mas mostra câmera desconectada | Confira `.env`, teste `/capture` no mesmo computador e reinicie o servidor após editar o IP. |
-| Não aparecem os botões de delimitação | Abra `http://127.0.0.1:8000`, o painel do computador. |
-| Não consegue salvar a região | Marque quatro cantos distintos, confira a mensagem no painel e atualize com Ctrl+F5. |
-| Porta 8000 em uso | Feche a instância anterior do servidor antes de abrir outra. |
+| NodeMCU não aparece na lista | Instale o pacote ESP8266 e reabra a Arduino IDE |
+| Upload identifica outro chip | Confira placa selecionada e porta da placa correta |
+| Porta não existe ou acesso negado | Confira cabo de dados, reconexão e outros monitores seriais |
+| Upload fica em Connecting | Verifique o modo de gravação da sua base e a conexão USB |
+| Câmera ou LEDs não respondem | Confira rede local, IPs atuais e isolamento entre dispositivos |
+| Todos os LEDs amarelos | Confira Wi-Fi, `LED_MODE`, `LED_BASE_URL`, referência e análise no painel |
+| Cores trocadas na fita | Confira modelo, ordem RGB/GRB e `LED_PIXEL_TYPE` |
+| Vaga fica desconhecida | Confira ROI, referência, imagem atual e mensagens do painel |
+| Dados antigos no navegador | Atualize com Ctrl+F5 |
+| Porta 8000 ocupada | Feche o servidor anterior antes de iniciar outro |
 
-### Compartilhar o projeto sem dados locais
+## Organização do repositório
 
-Ao montar um ZIP, exclua `.venv`, `.env`, todos os `config.local.h`, builds e
-conteúdos de `data/` (capturas, referências e logs). O `.gitignore` evita inclusão
-normal pelo Git, mas **não filtra um ZIP criado pelo Explorador de Arquivos**.
-Mantenha os exemplos `.env.example` e `config.example.h`; cada pessoa cria seus
-arquivos locais e a própria referência seguindo este roteiro.
-
-## Estado do projeto
-
-**Vídeo contínuo e teste de ocupação implementados no computador.** O usuário
-confirmou que a câmera funcionou e autorizou o ensaio de ocupação e a atualização
-contínua da imagem. O firmware continua fornecendo JPEG em /capture, sem IA ou
-processamento de ocupação na placa. Após configurar e gravar o firmware, abrir
-o painel não exige novo upload.
-
-FastAPI compartilha uma aquisição entre o vídeo MJPEG, o editor de regiões e o
-detector OpenCV. A tela permite calibrar vagas, capturar referência vazia, ajustar
-limiares e observar estados/contadores. LEDs permanecem somente em simulação.
-
-Testes automatizados e ensaio de navegador com fonte sintética passaram. Precisão
-com carros reais/maquete ainda não foi medida pelo agente.
-O fluxo de firmware continua sendo a Arduino IDE.
-
-## Abrir o painel de teste
-
-1. Conectar o computador à mesma rede acessível pela ESP32-CAM.
-2. Conferir ESP32_BASE_URL no arquivo local .env, sem /capture.
-3. Executar `iniciar-monitor.bat` na raiz do projeto.
-4. Abrir **http://127.0.0.1:8000** no navegador do computador.
-5. Selecionar uma vaga, marcar quatro cantos, capturar referência vazia e iniciar a análise.
-
-Em outra instalação, configure o IP atual da sua câmera conforme o roteiro acima.
-O endpoint /capture continua sendo uma fotografia; o vídeo está no painel e em
-/api/video do computador. A taxa depende da aquisição, do Wi-Fi e do processamento.
-Leia o [roteiro do teste de ocupação](docs/teste-ocupacao.md).
-
-## Organização
-
-| Caminho | Responsabilidade |
+| Caminho | Conteúdo |
 | --- | --- |
-| `firmware/` | Sketch Arduino IDE, módulos C++ e configuração local |
-| `backend/` | Aquisição compartilhada, API, vídeo, configuração e detector OpenCV |
-| `frontend/` | Tela local de vídeo, calibração e teste, em HTML/CSS/JavaScript |
-| `config/` | Parâmetros, 10 vagas, coordenadas independentes e LEDs associados |
-| `docs/` | Arquitetura, comunicação, configuração, ambiente, hardware e etapas |
-| `tests/` | Testes de aquisição, API, detector, persistência e ensaio de navegador |
-| `data/` | Referências e capturas locais, ignoradas pelo Git |
-| `AGENTS.md` | Regras para futuras contribuições |
+| `firmware/EstacionamentoCam/` | Sketch e módulos da câmera |
+| `firmware/EstacionamentoLeds/` | Sketch do NodeMCU para a fita |
+| `backend/src/parking_monitor/` | Aquisição, detector, estados, API e transporte de LEDs |
+| `frontend/` | Calibração e tela para o monitor |
+| `config/` | Vagas, coordenadas do mapa, ROIs, LEDs e parâmetros |
+| `docs/` | Esquemático e guias técnicos |
+| `tests/` | Testes automatizados e ensaios de navegador |
+| `data/` | Referências, capturas e builds locais, ignorados pelo Git |
 
-## Como os componentes se comunicam
+As coordenadas das regiões na câmera são independentes do mapa visual.
+A quantidade de vagas e a associação dos LEDs vêm dos arquivos de configuração.
 
-1. O backend solicita imagens JPEG por HTTP à ESP32-CAM na rede Wi-Fi.
-2. O computador compara regiões calibradas com uma referência das vagas vazias,
-   filtra ruído e confirma mudanças em capturas consecutivas.
-3. O frontend consulta a API local para atualizar regiões, cores e contadores.
-4. Neste teste, o backend registra as cores dos LEDs em memória, sem acessar a
-   placa para controlá-los. O transporte físico por HTTP continua planejado.
+## Verificação e limitações
 
-O frontend é servido pelo FastAPI, na mesma origem da API. O navegador
-do painel não acessa diretamente a ESP32-CAM. A operação não depende de nuvem ou serviços
-pagos; a preparação do ambiente precisará de internet para baixar dependências.
-
-## Preparação e documentação
-
-Use Python 3.12, Git e Arduino IDE 2.x com suporte esp32 by Espressif Systems 2.0.17.
-Abra [EstacionamentoCam.ino](firmware/EstacionamentoCam/EstacionamentoCam.ino).
-Selecione AI Thinker ESP32-CAM, Flash Mode DIO, Flash Frequency 40MHz e
-Huge APP. Veja [o guia da Arduino IDE](docs/arduino-ide.md).
-Os comandos para Windows estão em [docs/ambiente.md](docs/ambiente.md).
-Para testar a câmera, configure o Wi-Fi do firmware e o IP em .env conforme
-[docs/camera.md](docs/camera.md). A partir da raiz:
+Para instalar as ferramentas de teste e executar:
 
 ```powershell
-.\.venv\Scripts\python.exe -m parking_monitor.capture --count 3
+.\.venv\Scripts\python.exe -m pip install -e "./backend[dev]"
+.\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-As imagens do comando serão salvas em data/captures/. Para o vídeo, usar o painel
-local; /capture na ESP32-CAM continua disponível para fotografias individuais.
+Os ensaios de navegador são opcionais, requerem Chrome e o extra `ui`:
 
-As dependências do backend estão em [backend/pyproject.toml](backend/pyproject.toml).
-O frontend usa recursos nativos do navegador, sem Node.js ou CDN.
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e "./backend[dev,ui]"
+.\.venv\Scripts\python.exe tests/ui_smoke.py
+.\.venv\Scripts\python.exe tests/display_smoke.py
+```
 
-- [Arquitetura e contratos HTTP propostos](docs/arquitetura.md)
-- [Configuração e teste da câmera — Etapa 2](docs/camera.md)
-- [Arduino IDE: abrir, compilar e gravar](docs/arduino-ide.md)
-- [Vídeo contínuo e teste de ocupação](docs/teste-ocupacao.md)
-- [Configurações, coordenadas e estados](docs/configuracao.md)
-- [GPIOs e planejamento dos LEDs](docs/hardware.md)
-- [Preparação do ambiente](docs/ambiente.md)
-- [Etapas e critérios de validação](docs/etapas.md)
+Os testes usam cenas e/ou transporte HTTP sintéticos e não comprovam precisão
+com os carros da maquete. A câmera teve captura confirmada e o NodeMCU confirmou
+recebimento dos estados; desempenho físico, corrente da montagem e precisão do
+detector não foram medidos pelo agente. Sombras, reflexos, mudança de enquadramento
+e objetos parecidos com o piso ainda podem causar erros.
 
-Credenciais reais devem existir apenas em `.env` e
-`firmware/EstacionamentoCam/config.local.h`, ambos ignorados pelo Git. Os exemplos
-versionados contêm apenas valores vazios ou de demonstração.
+## Compartilhar e contribuir
+
+Não publique `.env`, `config.local.h`, senhas, capturas reais, referências vazias,
+`.venv` ou builds. O `.gitignore` protege o fluxo normal do Git, mas não filtra
+um ZIP criado manualmente pelo Explorador de Arquivos.
+
+Use os arquivos de exemplo para preparar outra instalação. As orientações para
+contribuições estão em [AGENTS.md](AGENTS.md). PlatformIO fica apenas como
+compatibilidade; o fluxo principal de firmware é a Arduino IDE.
+
+- [Esquemático e ligações](docs/esquematico.md)
+- [LEDs no NodeMCU](docs/leds-esp8266.md)
+- [Vídeo e teste de ocupação](docs/teste-ocupacao.md)
+- [Arduino IDE](docs/arduino-ide.md)
+- [Arquitetura](docs/arquitetura.md)
+- [Configuração](docs/configuracao.md)
+- [Hardware](docs/hardware.md)
+- [Etapas e validações](docs/etapas.md)

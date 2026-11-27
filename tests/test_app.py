@@ -10,6 +10,9 @@ def test_api_calibration_reference_analysis_and_validation(monitor_root, empty_s
     application = create_app(monitor, start_acquisition=False)
     with TestClient(application) as client:
         assert client.get("/").status_code == 200
+        assert client.get("/monitor").status_code == 200
+        assert client.get("/assets/monitor.js").status_code == 200
+        assert client.get("/api/status").json()["map"]["width"] == 1000
         assert client.get("/assets/app.js").status_code == 200
         assert client.get("/api/video").status_code == 503
         assert client.get("/api/frame.jpg").status_code == 503

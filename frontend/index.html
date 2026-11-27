@@ -8,12 +8,12 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-mark">P</span><span>Projeto de PIC Estacionamento<small>Laboratório de ocupação</small></span></a>
-    <span class="connection" id="connection">Conectando ao computador</span>
+    <div><a href="/monitor" target="_blank" rel="noopener">Abrir painel de vagas</a> · <span class="connection" id="connection">Conectando ao computador</span></div>
   </header>
   <main>
     <div class="heading">
       <div><p class="eyebrow">ESP32-CAM + OPENCV</p><h1>Veja a vaga. Teste a ocupação.</h1><p class="intro">Imagem contínua e comparação com uma referência vazia, processadas neste computador.</p></div>
-      <span class="mode-tag">LEDs em simulação</span>
+      <span class="mode-tag" id="led-status" role="status">LEDs em simulação</span>
     </div>
     <section class="counters" aria-label="Resumo das vagas">
       <div><span>Total</span><strong id="count-total">—</strong></div>

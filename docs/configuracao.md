@@ -16,8 +16,9 @@ endereço, vagas, detector e cores dos LEDs simulados antes de iniciar.
 Caminhos de arquivos serão relativos à raiz do repositório, independentemente do
 diretório de execução. Caminhos HTTP começam em /. O carregador da Etapa 2 aceita
 variáveis do processo com precedência sobre .env para ESP32_BASE_URL.
-Os outros campos de .env ainda não são consumidos. O painel mantém os LEDs em
-simulação no computador. Não duplicar credenciais nos arquivos JSON.
+LED_MODE aceita simulation (padrão) ou hardware. Em hardware, LED_BASE_URL deve
+conter a origem HTTP do ESP8266. APP_HOST/APP_PORT/LOG_LEVEL não substituem
+argumentos do servidor. Não duplicar credenciais nos arquivos JSON.
 
 ESP32_BASE_URL é obrigatório: informar somente a origem, como
 http://192.168.1.50 ou http://192.168.1.50:8080, sem /capture, usuário/senha,
@@ -110,7 +111,10 @@ O algoritmo mede ocupação por diferença, sem reconhecer semanticamente carros
 ## Temporização e validação
 
 Intervalos e prazos em JSON são segundos. LED_COMMAND_TIMEOUT_MS no firmware é
-milissegundos: 5000 ms equivale aos 5 s em system.json. O heartbeat proposto é 2 s.
+milissegundos: 5000 ms equivale aos 5 s em system.json. O heartbeat é 2 s;
+o timeout de requisição LED é 1 s por padrão. A soma desses dois tempos deve
+ser menor que command_timeout_seconds. O timeout do firmware também precisa
+ser compatível; use os 5000 ms do exemplo, a menos que ajuste ambos os lados.
 LED_BRIGHTNESS usa escala 0 a 255; cores RGB são nominais. A contagem de capturas
 não promete tempo de resposta: aquisição e processamento introduzem atraso.
 
@@ -121,6 +125,7 @@ intervalos positivos e free_max_changed_ratio menor que occupied_min_changed_rat
 O painel salva alterações de forma atômica. A referência exige calibração,
 endereço e hash do JPEG compatíveis. Alterar regiões pausa a análise e invalida
 a referência. Mover a câmera exige nova calibração e referência. Erros não devem
-produzir estado livre. Heartbeat e transporte físico de LEDs seguem planejados.
+produzir estado livre. Heartbeat e transporte HTTP ao ESP8266 foram implementados;
+ver [leds-esp8266.md](leds-esp8266.md). O ensaio físico permanece pendente.
 
 Veja [teste-ocupacao.md](teste-ocupacao.md) para calibrar e executar o ensaio.

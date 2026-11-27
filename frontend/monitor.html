@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d151c">
+  <title>Vagas ao vivo · Projeto de PIC Estacionamento</title>
+  <link rel="stylesheet" href="/assets/monitor.css">
+</head>
+<body>
+  <header class="monitor-header">
+    <div class="identity"><span class="parking-sign" aria-hidden="true">P</span><div><strong>Estacionamento</strong><span>PROJETO DE PIC</span></div></div>
+    <div class="header-center"><span class="live-indicator" id="live-indicator"></span><span id="connection-label" role="status">Conectando ao sistema</span></div>
+    <div class="header-actions"><time id="clock">--:--:--</time><button id="fullscreen" type="button" title="Entrar em tela cheia" aria-label="Entrar em tela cheia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
+  </header>
+
+  <main class="monitor-main">
+    <aside class="overview">
+      <div class="availability" id="availability">
+        <p class="eyebrow">DISPONIBILIDADE AGORA</p>
+        <div class="free-number" id="free-count">—</div>
+        <h1 id="availability-title">Aguardando leitura</h1>
+        <p class="availability-detail" id="availability-detail">Conectando às vagas do estacionamento.</p>
+        <div class="capacity-track" id="capacity-track" aria-label="Distribuição das vagas"></div>
+        <div class="capacity-caption"><span>Capacidade total</span><strong id="total-count">—</strong></div>
+      </div>
+      <div class="secondary-counts" aria-live="polite">
+        <div class="metric occupied"><span class="metric-marker"></span><span>Ocupadas</span><strong id="occupied-count">—</strong></div>
+        <div class="metric unknown"><span class="metric-marker"></span><span>Desconhecidas</span><strong id="unknown-count">—</strong></div>
+      </div>
+      <div class="guidance"><span class="guidance-icon" aria-hidden="true">i</span><p id="guidance">As cores mostram a última leitura válida de cada vaga.</p></div>
+    </aside>
+
+    <section class="parking-panel" aria-labelledby="map-title">
+      <div class="panel-heading"><div><p class="eyebrow">VISÃO DO ESTACIONAMENTO</p><h2 id="map-title">Escolha sua vaga</h2></div><span class="schematic-label">Mapa esquemático</span></div>
+      <div class="map-stage">
+        <svg id="parking-map" viewBox="0 0 1000 600" role="img" aria-label="Mapa das vagas e seus estados">
+          <text x="500" y="300" text-anchor="middle" fill="#bac5ce" font-size="25">Aguardando cadastro das vagas</text>
+        </svg>
+      </div>
+      <div class="compact-spots" id="compact-spots" aria-label="Lista das vagas"></div>
+      <div class="map-legend" aria-label="Legenda"><span><i class="legend-swatch free"></i>Livre</span><span><i class="legend-swatch occupied"></i>Ocupada</span><span><i class="legend-swatch unknown"></i>Desconhecida</span><span class="map-note">Confira o número da vaga</span></div>
+    </section>
+  </main>
+
+  <footer class="monitor-footer"><span id="update-status">Aguardando primeira atualização</span><span id="led-connection">Verificando sinalização</span><a href="/" target="_blank" rel="noopener">Configuração</a></footer>
+  <script type="module" src="/assets/monitor.js"></script>
+</body>
+</html>

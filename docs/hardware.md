@@ -1,5 +1,24 @@
 # Planejamento do hardware
 
+## Montagem relatada em 27/11/2026
+
+O computador alimenta três conexões USB: a da ESP32-CAM/base, a do NodeMCU e a
+da USB-TTL. A fita recebe 5V e GND da USB-TTL e DIN do D2/GPIO4 do NodeMCU.
+A USB-TTL não controla as cores e não é usada como programador da câmera nesta
+montagem. Veja o [esquemático com as ligações](esquematico.md).
+
+Conferir os limites de corrente da USB-TTL e da porta USB antes de ampliar a
+fita. A alimentação relatada não representa uma medição ou dimensionamento da
+montagem. Os GPIOs e recomendações abaixo servem como referência técnica.
+
+## Controlador atual de LEDs: ESP8266
+
+Em 26/11/2026, o usuário solicitou a fita em um NodeMCU 1.0 separado da câmera
+e confirmou o pino D2/GPIO4. O sketch está em firmware/EstacionamentoLeds;
+instalação, mapeamento e alimentação estão em [leds-esp8266.md](leds-esp8266.md).
+O GPIO13 abaixo era uma proposta para LEDs na ESP32-CAM e não é usado pelo
+controlador atual. O agente não realizou ligação nem teste físico.
+
 Documento de projeto; não houve ligação, gravação de firmware ou teste físico
 pelo agente. Na Etapa 2 a implementação da câmera/Wi-Fi foi compilada.
 

@@ -1,5 +1,10 @@
 # Firmware ESP32-CAM
 
+O controlador de fita solicitado posteriormente é outro sketch:
+**EstacionamentoLeds/EstacionamentoLeds.ino**, para NodeMCU 1.0 (ESP8266).
+Ele não substitui o sketch da câmera. Instalação, D2/GPIO4, Wi-Fi e modo físico
+estão em [leds-esp8266.md](../docs/leds-esp8266.md).
+
 Alvo: AI-Thinker ESP32-CAM com OV2640, C++ e Arduino IDE.
 Abrir EstacionamentoCam/EstacionamentoCam.ino; os módulos C++ ficam na mesma pasta.
 O firmware inicializa a câmera, conecta ao Wi-Fi e serve JPEGs por HTTP.

@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import cv2
+import httpx
 import numpy as np
 import uvicorn
 from playwright.sync_api import expect, sync_playwright
@@ -70,7 +71,17 @@ def main():
                     spot["camera_roi"] = None
             (root / "config" / filename).write_text(json.dumps(data), encoding="utf-8")
         camera = SyntheticCamera()
-        monitor = ParkingMonitor(root, "http://fonte-sintetica.test", camera_factory=lambda: camera)
+        led_offline = [False]
+        def receive_leds(request):
+            if led_offline[0]:
+                raise httpx.ConnectError("Controlador sintético desconectado.", request=request)
+            payload = json.loads(request.content)
+            return httpx.Response(200, json={"ok": True, "simulation": False, "applied": len(payload["leds"])})
+        monitor = ParkingMonitor(
+            root, "http://fonte-sintetica.test", camera_factory=lambda: camera,
+            led_mode="hardware", led_origin="http://leds-sinteticos.test",
+            led_transport=httpx.MockTransport(receive_leds),
+        )
         application = create_app(monitor)
         listener = socket.socket()
         listener.bind(("127.0.0.1", 0))
@@ -86,6 +97,7 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{port}", wait_until="domcontentloaded")
                 expect(page.locator("#connection")).to_have_text("Câmera conectada")
+                expect(page.locator("#led-status")).to_have_text("ESP8266 · Comandos confirmados")
                 page.wait_for_function("document.getElementById('camera-image').naturalWidth === 640")
                 page.locator("#select-region").click()
                 page.wait_for_function("document.getElementById('camera-image').src.startsWith('blob:')")
@@ -121,6 +133,14 @@ def main():
                 page.set_viewport_size({"width": 390, "height": 844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 page.screenshot(path=str(artifacts / "interface-mobile.png"), full_page=True)
+                expect(page.locator("#led-status")).to_be_visible()
+                led_offline[0] = True
+                monitor.led_controller.notify()
+                expect(page.locator("#led-status")).to_have_text("ESP8266 · Sem confirmação", timeout=6000)
+                expect(page.locator("#connection")).to_have_text("Câmera conectada")
+                led_offline[0] = False
+                monitor.led_controller.notify()
+                expect(page.locator("#led-status")).to_have_text("ESP8266 · Comandos confirmados", timeout=6000)
                 camera.offline = True
                 expect(page.locator("#connection")).to_have_text("Câmera sem imagem", timeout=6000)
                 expect(page.locator("#count-unknown")).to_have_text("10")
@@ -131,6 +151,7 @@ def main():
                 browser.close()
             print("OK: vídeo, quatro pontos, ROI, referência, livre/ocupado, perda e reconexão.")
             print("OK: desktop/mobile sem overflow e sem erros JavaScript.")
+            print("OK: status do controlador LED e perda/reconexao independentes da camera.")
             print("Fonte sintética; nenhum resultado físico de precisão foi medido.")
         finally:
             server.should_exit = True

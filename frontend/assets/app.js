@@ -120,6 +120,15 @@ function controls() {
 function render(data) {
   const wasOnline = current?.camera_online;
   current = data;
+  const ledStatus = $("led-status");
+  const hardware = data.led_mode === "hardware";
+  ledStatus.textContent = hardware
+    ? data.led_transport?.connected ? "ESP8266 · Comandos confirmados" : "ESP8266 · Sem confirmação"
+    : "LEDs em simulação";
+  ledStatus.classList.toggle("hardware", hardware);
+  ledStatus.title = hardware
+    ? data.led_transport?.error || "Recebimento confirmado pelo controlador; não comprova luz física."
+    : "Nenhum comando enviado à fita.";
   for (const key of ["total", "free", "occupied", "unknown"]) $(`count-${key}`).textContent = data.counts[key];
   $("connection").textContent = data.camera_online ? "Câmera conectada" : "Câmera sem imagem";
   $("connection").classList.toggle("online", data.camera_online);
@@ -293,6 +302,7 @@ async function poll() {
     if (current) {
       render({
         ...current, camera_online: false,
+        led_transport: { ...current.led_transport, connected: false, error: "Backend desconectado." },
         camera_error: "Não foi possível consultar o computador. Confira o terminal do backend.",
         counts: { total: current.spots.length, free: 0, occupied: 0, unknown: current.spots.length },
         spots: current.spots.map((spot) => ({ ...spot, state: "unknown", reason: "Dados indisponíveis." })),

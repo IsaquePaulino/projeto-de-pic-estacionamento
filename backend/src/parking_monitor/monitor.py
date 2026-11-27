@@ -23,12 +23,14 @@ from parking_monitor.configuration import (
 )
 from parking_monitor.detection import OccupancyDetector
 from parking_monitor.settings import CameraSettings
+from parking_monitor.leds import LedController, LedSettings
 
 logger = logging.getLogger(__name__)
 
 
 class ParkingMonitor:
-    def __init__(self, root: Path, origin: str, *, camera_factory=None, clock=monotonic):
+    def __init__(self, root: Path, origin: str, *, camera_factory=None, clock=monotonic,
+                 led_mode="simulation", led_origin=None, led_transport=None):
         self.root = root
         self.origin = origin.rstrip("/")
         self.repository = ConfigRepository(root)
@@ -50,6 +52,10 @@ class ParkingMonitor:
         self.detector = self._new_detector()
         self.simulated_leds = {}
         self._load_reference()
+        self.led_controller = LedController(
+            self.led_payload, LedSettings.model_validate(self.repository.system["leds"]),
+            mode=led_mode, origin=led_origin, transport=led_transport, clock=clock,
+        )
 
     def _new_detector(self):
         return OccupancyDetector(
@@ -90,9 +96,11 @@ class ParkingMonitor:
         self.stop_event.clear()
         self.thread = threading.Thread(target=self._run, name="parking-camera", daemon=True)
         self.thread.start()
+        self.led_controller.start()
 
     def stop(self):
         self.stop_event.set()
+        self.led_controller.stop()
         if self.thread is not None:
             self.thread.join(timeout=self.camera_settings.request_timeout_seconds * 4 + 1)
             if self.thread.is_alive():
@@ -141,7 +149,7 @@ class ParkingMonitor:
             self._simulate_leds()
 
     def _simulate_leds(self):
-        # Nunca abre conexão com /leds. LEDs reais permanecem fora deste teste.
+        # Atualiza só o cache; a thread de transporte faz a comunicação fora deste lock.
         states = self.detector.snapshot()
         colors = self.repository.system["leds"]["colors"]
         leds = {
@@ -155,6 +163,15 @@ class ParkingMonitor:
         if leds != self.simulated_leds:
             logger.info("LEDs em simulação: %s", {key: value["state"] for key, value in leds.items()})
             self.simulated_leds = leds
+            self.led_controller.notify()
+
+    def led_payload(self):
+        with self.lock:
+            if not self._fresh():
+                self.detector.invalidate("Câmera desconectada ou imagem vencida.")
+            self._simulate_leds()
+            return [{"index": int(index), "state": led["state"], "rgb": led["rgb"]}
+                    for index, led in self.simulated_leds.items()]
 
     def _fresh(self):
         return (
@@ -216,8 +233,10 @@ class ParkingMonitor:
                 "calibrated_count": sum(spot.camera_roi is not None for spot in self.repository.parking.spots),
                 "counts": counts,
                 "spots": spots,
+                "map": self.repository.parking.map.model_dump(mode="json"),
                 "detection": self.repository.detection.model_dump(mode="json"),
-                "led_mode": "simulation",
+                "led_mode": self.led_controller.mode,
+                "led_transport": self.led_controller.status(),
                 "leds": self.simulated_leds,
             }
 

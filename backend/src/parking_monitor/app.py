@@ -61,7 +61,10 @@ def create_app(monitor: ParkingMonitor | None = None, *, start_acquisition: bool
         service = monitor
         if service is None:
             network = NetworkSettings()
-            service = ParkingMonitor(PROJECT_ROOT, str(network.esp32_base_url))
+            service = ParkingMonitor(
+                PROJECT_ROOT, str(network.esp32_base_url), led_mode=network.led_mode,
+                led_origin=str(network.led_base_url) if network.led_base_url else None,
+            )
         application.state.monitor = service
         if start_acquisition:
             service.start()
@@ -79,6 +82,10 @@ def create_app(monitor: ParkingMonitor | None = None, *, start_acquisition: bool
     @application.get("/", include_in_schema=False)
     def index():
         return FileResponse(PROJECT_ROOT / "frontend/index.html", headers={"Cache-Control": "no-store"})
+
+    @application.get("/monitor", include_in_schema=False)
+    def monitor_display():
+        return FileResponse(PROJECT_ROOT / "frontend/monitor.html", headers={"Cache-Control": "no-store"})
 
     @application.get("/api/status")
     def status(request: Request):

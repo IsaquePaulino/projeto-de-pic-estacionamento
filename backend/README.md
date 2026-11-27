@@ -2,12 +2,13 @@
 
 Funcionalidades em `src/parking_monitor/`:
 
-- settings.py: carrega ESP32_BASE_URL do ambiente/.env e a seção camera do JSON.
+- settings.py: carrega ESP32_BASE_URL, LED_MODE e LED_BASE_URL do ambiente/.env.
 - camera.py: cliente HTTP, timeout, limite de tamanho e validação/decodificação JPEG.
 - capture.py: comando para salvar uma ou várias capturas no computador.
 - configuration.py: cadastro, validação e persistência atômica de calibrações.
 - detection.py: comparação com referência, filtros, evidências e confirmação temporal.
 - monitor.py: uma aquisição compartilhada, estado, referência e LEDs simulados.
+- leds.py: transporte HTTP independente para o ESP8266, heartbeat e confirmação.
 - app.py: FastAPI, vídeo MJPEG, arquivos da interface e ações de calibração.
 
 O cliente retorna bytes JPEG, array BGR, dimensões, instante de recebimento UTC
@@ -30,4 +31,5 @@ O projeto usa Python 3.12. Iniciar o painel da raiz:
 
 Usar um único worker. Vários navegadores compartilham o mesmo produtor de imagens.
 Configurações e referência são arquivos locais; não executar múltiplas instâncias
-gravando nos mesmos arquivos. Não há transporte de LEDs físicos neste ensaio.
+gravando nos mesmos arquivos. O transporte físico é opcional e exige ativação
+explícita; veja [leds-esp8266.md](../docs/leds-esp8266.md).

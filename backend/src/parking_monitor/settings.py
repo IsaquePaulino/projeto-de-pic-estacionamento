@@ -2,8 +2,9 @@
 
 import json
 from pathlib import Path
+from typing import Literal
 
-from pydantic import AnyHttpUrl, BaseModel, Field, field_validator
+from pydantic import AnyHttpUrl, BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -16,15 +17,25 @@ class NetworkSettings(BaseSettings):
         extra="ignore",
     )
     esp32_base_url: AnyHttpUrl
+    led_mode: Literal["simulation", "hardware"] = "simulation"
+    led_base_url: AnyHttpUrl | None = None
 
-    @field_validator("esp32_base_url")
+    @field_validator("esp32_base_url", "led_base_url")
     @classmethod
-    def validate_origin(cls, value: AnyHttpUrl) -> AnyHttpUrl:
+    def validate_origin(cls, value: AnyHttpUrl | None) -> AnyHttpUrl | None:
+        if value is None:
+            return value
         if value.username or value.password or value.query or value.fragment:
             raise ValueError("Informe somente a origem HTTP, sem credenciais ou parâmetros.")
         if value.path not in (None, "/"):
             raise ValueError("A URL deve conter somente host e porta, sem /capture.")
         return value
+
+    @model_validator(mode="after")
+    def require_led_address(self):
+        if self.led_mode == "hardware" and self.led_base_url is None:
+            raise ValueError("Informe LED_BASE_URL com o endereço do ESP8266.")
+        return self
 
 
 class CameraSettings(BaseModel):
